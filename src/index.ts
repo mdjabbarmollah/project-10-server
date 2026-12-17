@@ -13,9 +13,24 @@ async function main() {
       console.error("[auth] BetterAuth MongoDB connection failed:", error);
     }
   }
-  app.listen(env.port, () => {
+  const server = app.listen(env.port, () => {
     console.log(`[server] BloodBondhu API listening on http://localhost:${env.port}`);
   });
+
+  const shutdown = async (signal: string) => {
+    console.log(`[server] ${signal} received — shutting down gracefully`);
+    server.close(async () => {
+      try {
+        await authClient.close();
+        const mongoose = await import("mongoose");
+        await mongoose.default.disconnect();
+      } catch { /* nothing to close */ }
+      process.exit(0);
+    });
+  };
+
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 main();
