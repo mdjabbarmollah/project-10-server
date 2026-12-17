@@ -1,0 +1,36 @@
+# BloodBondhu — Server
+
+**Purpose:** REST API for the BloodBondhu blood donation platform. Handles users, donation requests, funding, AI chatbot, ImageBB avatar uploads and Stripe payments.
+
+**Live URL:** _to be added after deployment_
+
+**Tech stack:** Express.js, TypeScript, MongoDB (Mongoose), BetterAuth + MongoDB adapter, JWT with role-based access control, Stripe, modular folder pattern.
+
+## Modules
+| Module | Base path | Description |
+|---|---|---|
+| auth | `/api/auth` | BetterAuth endpoints + JWT register/login wrappers |
+| users | `/api/users` | user listing, role/status management, donor search, stats |
+| donations | `/api/donations` | CRUD + status transitions + public pending list |
+| fundings | `/api/fundings` | community contributions |
+| ai | `/api/ai` | AI-powered donation chatbot |
+| upload | `/api/upload` | ImageBB avatar upload |
+| payments | `/api/payments` | Stripe checkout + webhook |
+
+## Setup
+```bash
+cp .env.example .env     # fill in real credentials
+npm install
+npm run dev              # tsx watch
+npm run build && npm start
+```
+
+## Environment variables
+See `.env.example`. All credentials (MongoDB, JWT, BetterAuth, ImageBB, AI, Stripe) are read from environment variables — never hardcoded.
+
+## Roles
+- **donor** — register, create/respond to requests, manage own profile and requests
+- **volunteer** — view all requests and update statuses only
+- **admin** — full access including user role/block management and statistics
+
+Demo admin can also be created by editing a user's `role` field directly in MongoDB.

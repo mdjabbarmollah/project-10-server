@@ -1,0 +1,58 @@
+import mongoose from "mongoose";
+import { connectDB } from "./config/db";
+import { env } from "./config/env";
+import { DonationRequest } from "./models/donation.model";
+import { Funding } from "./models/funding.model";
+import { User } from "./models/user.model";
+import { auth, authClient } from "./modules/auth/auth.instance";
+
+/** Seeds demo users through BetterAuth, then sample requests and funding. Run with: npm run seed */
+async function seed() {
+  if (!env.mongoUri) throw new Error("MONGODB_URI is required to seed.");
+  await connectDB();
+  await authClient.connect();
+
+  const demoUsers = [
+    { name: "Ayesha Rahman", email: "donor@bloodbondhu.demo", role: "donor", bloodGroup: "O+", district: "Dhaka", upazila: "Dhanmondi" },
+    { name: "Arif Hossain", email: "volunteer@bloodbondhu.demo", role: "volunteer", bloodGroup: "A+", district: "Dhaka", upazila: "Uttara" },
+    { name: "Nusrat Jahan", email: "admin@bloodbondhu.demo", role: "admin", bloodGroup: "AB-", district: "Dhaka", upazila: "Motijheel" },
+    { name: "Sabbir Ahmed", email: "sabbir@example.com", role: "donor", bloodGroup: "O+", district: "Chattogram", upazila: "Panchlaish" },
+  ];
+
+  const ids: Record<string, any> = {};
+  for (const u of demoUsers) {
+    try {
+      const result: any = await auth.api.signUpEmail({ body: { ...u, password: "123456" } });
+      if (result?.user) {
+        await User.findByIdAndUpdate(result.user.id, { role: u.role });
+        ids[u.email] = result.user.id;
+      }
+    } catch { /* already exists */ }
+  }
+
+  const ayesha = await User.findOne({ email: "donor@bloodbondhu.demo" });
+  const arif = await User.findOne({ email: "volunteer@bloodbondhu.demo" });
+  const nusrat = await User.findOne({ email: "admin@bloodbondhu.demo" });
+  const sabbir = await User.findOne({ email: "sabbir@example.com" });
+  if (!ayesha || !arif || !nusrat || !sabbir) throw new Error("Seed users could not be created.");
+
+  await DonationRequest.deleteMany({});
+  await Funding.deleteMany({});
+  await DonationRequest.create([
+    { requesterId: ayesha._id, requesterName: ayesha.name, requesterEmail: ayesha.email, recipientName: "Maliha Chowdhury", recipientDistrict: "Dhaka", recipientUpazila: "Uttara", hospitalName: "Kuwait Bangladesh Friendship Hospital", fullAddress: "Sector 6, Uttara, Dhaka", bloodGroup: "A+", donationDate: "2026-12-19", donationTime: "11:00", requestMessage: "A patient in the ICU needs one bag of blood.", status: "inprogress", donorId: arif._id, donorName: arif.name, donorEmail: arif.email },
+    { requesterId: sabbir._id, requesterName: sabbir.name, requesterEmail: sabbir.email, recipientName: "Rafi Ahmed", recipientDistrict: "Dhaka", recipientUpazila: "Dhanmondi", hospitalName: "Dhaka Medical College Hospital", fullAddress: "Zahir Raihan Rd, Dhaka", bloodGroup: "O+", donationDate: "2026-12-18", donationTime: "09:30", requestMessage: "Urgently needed for a scheduled surgery.", status: "pending" },
+    { requesterId: nusrat._id, requesterName: nusrat.name, requesterEmail: nusrat.email, recipientName: "Jannat Ara", recipientDistrict: "Dhaka", recipientUpazila: "Mirpur", hospitalName: "National Heart Foundation Hospital", fullAddress: "Mirpur, Dhaka", bloodGroup: "AB+", donationDate: "2026-12-22", donationTime: "10:30", requestMessage: "Cardiac ward patient needs one unit.", status: "pending" },
+  ]);
+
+  await Funding.create([
+    { userId: ayesha._id, userName: ayesha.name, amount: 1000 },
+    { userId: arif._id, userName: arif.name, amount: 500 },
+    { userId: nusrat._id, userName: nusrat.name, amount: 2500 },
+  ]);
+
+  console.log("[seed] Demo data created.");
+  await mongoose.disconnect();
+  await authClient.close();
+}
+
+seed().catch((error) => { console.error(error); process.exit(1); });
