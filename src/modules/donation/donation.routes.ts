@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authMiddleware, roleMiddleware } from "../../middleware/auth";
+import { validateDonation } from "../../middleware/validate";
 import { DonationRequest } from "../../models/donation.model";
 import type { RequestStatus } from "../../models/donation.model";
 import { User } from "../../models/user.model";
@@ -44,7 +45,7 @@ donationRouter.get("/", authMiddleware, async (req, res) => {
   }
 });
 
-donationRouter.post("/", authMiddleware, async (req, res) => {
+donationRouter.post("/", authMiddleware, validateDonation, async (req, res) => {
   try {
     const user = await User.findById(req.user!.id);
     if (!user || user.status === "blocked") return res.status(403).json({ success: false, message: "Blocked users cannot create requests." });
