@@ -36,7 +36,8 @@ paymentRouter.post("/webhook", async (req, res) => {
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
       const user = await User.findById(session.metadata?.userId);
-      if (user) {
+      const alreadyRecorded = await Funding.exists({ transactionId: session.id });
+      if (user && !alreadyRecorded) {
         await Funding.create({ userId: user._id, userName: session.metadata?.name || user.name, amount: (session.amount_total || 0) / 100, method: "stripe", transactionId: session.id });
       }
     }
