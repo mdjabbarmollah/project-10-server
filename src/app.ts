@@ -4,6 +4,7 @@ import { env } from "./config/env";
 import { errorHandler, notFound } from "./middleware/error";
 import { rateLimit, securityHeaders } from "./middleware/security";
 import { aiRouter } from "./modules/ai/ai.routes";
+import { analyticsRouter } from "./modules/analytics/analytics.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { donationRouter } from "./modules/donation/donation.routes";
 import { fundingRouter } from "./modules/funding/funding.routes";
@@ -29,6 +30,7 @@ app.use("/api/users", userRouter);
 app.use("/api/donations", donationRouter);
 app.use("/api/fundings", fundingRouter);
 app.use("/api/ai", aiRouter);
+app.use("/api/analytics", analyticsRouter);
 app.use("/api/upload", uploadRouter);
 app.use("/api/payments", paymentRouter);
 
