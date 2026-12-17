@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import { env } from "./config/env";
 import { errorHandler, notFound } from "./middleware/error";
+import { rateLimit, securityHeaders } from "./middleware/security";
 import { aiRouter } from "./modules/ai/ai.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { donationRouter } from "./modules/donation/donation.routes";
@@ -12,6 +13,8 @@ import { userRouter } from "./modules/user/user.routes";
 
 export const app = express();
 
+app.use(securityHeaders);
+app.use(rateLimit(120, 60_000));
 app.use(cors({ origin: [env.clientUrl, "http://localhost:3000"], credentials: true }));
 
 // Stripe webhook needs the raw body for signature verification
