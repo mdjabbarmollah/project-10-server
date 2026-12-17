@@ -1,9 +1,8 @@
 import { Router } from "express";
 import { env } from "../../config/env";
+import { localAnswer, SYSTEM_PROMPT } from "./knowledge";
 
 export const aiRouter = Router();
-
-const SYSTEM_PROMPT = `You are the BloodBondhu assistant. You give short, easy-to-understand general information about blood donation: donor eligibility, preparation, the donation process, and aftercare. Always be warm and clear. Never give personal medical advice and always remind users to consult a healthcare professional for personal medical decisions. Keep answers under 120 words.`;
 
 async function askGemini(message: string) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${env.aiModel}:generateContent?key=${env.aiApiKey}`;
@@ -29,7 +28,7 @@ async function askOpenAI(message: string, base: string) {
 aiRouter.post("/chat", async (req, res) => {
   const message = String(req.body?.message || "").trim();
   if (!message) return res.status(400).json({ success: false, message: "Message is required." });
-  if (!env.aiApiKey) return res.status(503).json({ success: false, message: "AI provider is not configured." });
+  if (!env.aiApiKey) return res.json({ success: true, answer: localAnswer(message), local: true });
 
   try {
     let answer: string | undefined;
