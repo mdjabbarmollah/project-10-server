@@ -1,0 +1,127 @@
+import { Router } from "express";
+import { authMiddleware, roleMiddleware } from "../../middleware/auth";
+import { DonationRequest } from "../../models/donation.model";
+import type { RequestStatus } from "../../models/donation.model";
+import { User } from "../../models/user.model";
+
+export const donationRouter = Router();
+
+// Public: only pending requests
+donationRouter.get("/public", async (_req, res) => {
+  try {
+    const requests = await DonationRequest.find({ status: "pending" }).sort({ createdAt: -1 }).lean();
+    res.json({ success: true, requests });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+donationRouter.get("/:id", authMiddleware, async (req, res) => {
+  try {
+    const request = await DonationRequest.findById(req.params.id).lean();
+    if (!request) return res.status(404).json({ success: false, message: "Request not found." });
+    res.json({ success: true, request });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Mine / all — role aware
+donationRouter.get("/", authMiddleware, async (req, res) => {
+  try {
+    const { status, page = "1", limit = "5", all } = req.query;
+    const isManager = req.user!.role === "admin" || req.user!.role === "volunteer";
+    const filter: Record<string, unknown> = all === "true" && isManager ? {} : { requesterId: req.user!.id };
+    if (status && status !== "all") filter.status = status;
+    const skip = (Number(page) - 1) * Number(limit);
+    const [requests, total] = await Promise.all([
+      DonationRequest.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean(),
+      DonationRequest.countDocuments(filter),
+    ]);
+    res.json({ success: true, requests, total, page: Number(page) });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+donationRouter.post("/", authMiddleware, async (req, res) => {
+  try {
+    const user = await User.findById(req.user!.id);
+    if (!user || user.status === "blocked") return res.status(403).json({ success: false, message: "Blocked users cannot create requests." });
+    const request = await DonationRequest.create({
+      ...req.body,
+      requesterId: user._id,
+      requesterName: user.name,
+      requesterEmail: user.email,
+      status: "pending",
+    });
+    res.status(201).json({ success: true, request });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+donationRouter.patch("/:id", authMiddleware, async (req, res) => {
+  try {
+    const request = await DonationRequest.findById(req.params.id);
+    if (!request) return res.status(404).json({ success: false, message: "Request not found." });
+    const owner = request.requesterId.toString() === req.user!.id;
+    if (!owner && req.user!.role !== "admin") return res.status(403).json({ success: false, message: "Not allowed." });
+    Object.assign(request, req.body);
+    await request.save();
+    res.json({ success: true, request });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+donationRouter.delete("/:id", authMiddleware, async (req, res) => {
+  try {
+    const request = await DonationRequest.findById(req.params.id);
+    if (!request) return res.status(404).json({ success: false, message: "Request not found." });
+    const owner = request.requesterId.toString() === req.user!.id;
+    if (!owner && req.user!.role !== "admin") return res.status(403).json({ success: false, message: "Not allowed." });
+    await request.deleteOne();
+    res.json({ success: true, message: "Request deleted." });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+donationRouter.patch("/:id/status", authMiddleware, async (req, res) => {
+  try {
+    const status = req.body.status as RequestStatus;
+    if (!["pending", "inprogress", "done", "canceled"].includes(status)) return res.status(400).json({ success: false, message: "Invalid status." });
+    const request = await DonationRequest.findById(req.params.id);
+    if (!request) return res.status(404).json({ success: false, message: "Request not found." });
+    const owner = request.requesterId.toString() === req.user!.id;
+
+    if (status === "inprogress") {
+      // A donor responds to a pending request
+      if (request.status !== "pending") return res.status(400).json({ success: false, message: "Only pending requests can be accepted." });
+      const donor = await User.findById(req.user!.id);
+      request.donorId = donor!._id;
+      request.donorName = donor!.name;
+      request.donorEmail = donor!.email;
+    } else {
+      // Done / canceled — owner, admin or volunteer may update
+      const volunteer = req.user!.role === "volunteer";
+      const admin = req.user!.role === "admin";
+      if (!owner && !admin && !volunteer) return res.status(403).json({ success: false, message: "Not allowed." });
+    }
+    request.status = status;
+    await request.save();
+    res.json({ success: true, request });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+donationRouter.get("/admin/all", authMiddleware, roleMiddleware("admin", "volunteer"), async (req, res) => {
+  try {
+    const requests = await DonationRequest.find().sort({ createdAt: -1 }).lean();
+    res.json({ success: true, requests });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});

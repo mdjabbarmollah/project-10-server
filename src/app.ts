@@ -1,0 +1,33 @@
+import cors from "cors";
+import express from "express";
+import { env } from "./config/env";
+import { errorHandler, notFound } from "./middleware/error";
+import { aiRouter } from "./modules/ai/ai.routes";
+import { authRouter } from "./modules/auth/auth.routes";
+import { donationRouter } from "./modules/donation/donation.routes";
+import { fundingRouter } from "./modules/funding/funding.routes";
+import { paymentRouter } from "./modules/payment/payment.routes";
+import { uploadRouter } from "./modules/upload/upload.routes";
+import { userRouter } from "./modules/user/user.routes";
+
+export const app = express();
+
+app.use(cors({ origin: [env.clientUrl, "http://localhost:3000"], credentials: true }));
+
+// Stripe webhook needs the raw body for signature verification
+app.use("/api/payments/webhook", express.raw({ type: "application/json" }));
+app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true }));
+
+app.get("/api/health", (_req, res) => res.json({ success: true, message: "BloodBondhu API is running.", uptime: process.uptime() }));
+
+app.use("/api/auth", authRouter);
+app.use("/api/users", userRouter);
+app.use("/api/donations", donationRouter);
+app.use("/api/fundings", fundingRouter);
+app.use("/api/ai", aiRouter);
+app.use("/api/upload", uploadRouter);
+app.use("/api/payments", paymentRouter);
+
+app.use(notFound);
+app.use(errorHandler);
