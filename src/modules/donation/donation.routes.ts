@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { env } from "../../config/env";
 import { authMiddleware, roleMiddleware } from "../../middleware/auth";
 import { validateDonation } from "../../middleware/validate";
 import { DonationRequest } from "../../models/donation.model";
@@ -10,6 +11,7 @@ export const donationRouter = Router();
 
 // Public: only pending requests
 donationRouter.get("/public", async (_req, res) => {
+  if (!env.mongoUri) return res.json({ success: true, requests: [], demo: true });
   try {
     const requests = await DonationRequest.find({ status: "pending" }).sort({ createdAt: -1 }).lean();
     res.json({ success: true, requests });

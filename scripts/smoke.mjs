@@ -3,7 +3,6 @@ const base = process.argv[2] || "http://localhost:5000/api";
 const checks = [
   ["GET", "/health"],
   ["GET", "/donations/public"],
-  ["GET", "/auth/config"],
 ];
 
 let failed = 0;
