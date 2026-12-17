@@ -4,6 +4,7 @@ import { validateDonation } from "../../middleware/validate";
 import { DonationRequest } from "../../models/donation.model";
 import type { RequestStatus } from "../../models/donation.model";
 import { User } from "../../models/user.model";
+import { pageMeta, pagination } from "../../utils/pagination";
 
 export const donationRouter = Router();
 
@@ -30,16 +31,16 @@ donationRouter.get("/:id", authMiddleware, async (req, res) => {
 // Mine / all — role aware
 donationRouter.get("/", authMiddleware, async (req, res) => {
   try {
-    const { status, page = "1", limit = "5", all } = req.query;
+    const { status, all } = req.query;
+    const { page, limit, skip } = pagination(req.query);
     const isManager = req.user!.role === "admin" || req.user!.role === "volunteer";
     const filter: Record<string, unknown> = all === "true" && isManager ? {} : { requesterId: req.user!.id };
     if (status && status !== "all") filter.status = status;
-    const skip = (Number(page) - 1) * Number(limit);
     const [requests, total] = await Promise.all([
-      DonationRequest.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(limit)).lean(),
+      DonationRequest.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
       DonationRequest.countDocuments(filter),
     ]);
-    res.json({ success: true, requests, total, page: Number(page) });
+    res.json({ success: true, requests, meta: pageMeta(page, limit, total) });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
