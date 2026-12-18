@@ -36,9 +36,11 @@ aiRouter.post("/chat", async (req, res) => {
     else if (env.aiProvider === "groq") answer = await askOpenAI(message, "https://api.groq.com/openai/v1");
     else answer = await askOpenAI(message, "https://api.openai.com/v1");
 
-    if (!answer) return res.status(502).json({ success: false, message: "No answer from the AI provider." });
+    // If the provider returns an empty or blocked answer, fall back to the
+    // built-in knowledge base so the assistant never shows an error to users.
+    if (!answer) return res.json({ success: true, answer: localAnswer(message), local: true });
     res.json({ success: true, answer });
-  } catch (error: any) {
-    res.status(502).json({ success: false, message: error.message });
+  } catch {
+    res.json({ success: true, answer: localAnswer(message), local: true });
   }
 });
