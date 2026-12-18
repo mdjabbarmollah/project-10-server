@@ -23,6 +23,14 @@ app.use("/api/payments/webhook", express.raw({ type: "application/json" }));
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 
+app.get("/", (_req, res) => res.json({
+  success: true,
+  name: "BloodBondhu API",
+  message: "This is the API server — there is no web page here. Open http://localhost:3000 for the site.",
+  health: "/api/health",
+  endpoints: ["/api/auth", "/api/users", "/api/donations", "/api/fundings", "/api/ai", "/api/analytics", "/api/upload", "/api/payments"],
+}));
+
 app.get("/api/health", (_req, res) => res.json({ success: true, message: "BloodBondhu API is running.", uptime: process.uptime() }));
 
 app.use("/api/auth", authRouter);
