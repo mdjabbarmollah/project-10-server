@@ -7,7 +7,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
   mongoUri: process.env.MONGODB_URI || "",
-  betterAuthSecret: process.env.BETTER_AUTH_SECRET || "dev-secret-change-me",
+  betterAuthSecret: process.env.BETTER_AUTH_SECRET || "bloodbondhu-local-dev-secret-2026-change-in-production-0001",
   betterAuthUrl: process.env.BETTER_AUTH_URL || "http://localhost:5000",
   jwtSecret: process.env.JWT_SECRET || "dev-jwt-secret-change-me",
   imageBbKey: process.env.IMAGEBB_API_KEY || "",
