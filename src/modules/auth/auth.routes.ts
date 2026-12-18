@@ -14,8 +14,12 @@ authRouter.post("/register", async (req, res) => {
       body: { name, email, password, bloodGroup, district, upazila, avatar },
     });
     const user = (result as any).user;
+    const dbUser = await User.findById(user.id);
     const token = signToken({ id: user.id, email: user.email, role: "donor", status: "active" });
-    res.status(201).json({ success: true, token, user });
+    res.status(201).json({
+      success: true, token,
+      user: { id: user.id, name: dbUser?.name || name, email: user.email, role: "donor", status: "active", bloodGroup: dbUser?.bloodGroup || bloodGroup, district: dbUser?.district || district, upazila: dbUser?.upazila || upazila, avatar: dbUser?.avatar || avatar },
+    });
   } catch (error: any) {
     res.status(400).json({ success: false, message: error.message || "Registration failed." });
   }
@@ -33,13 +37,38 @@ authRouter.post("/login", async (req, res) => {
     if (dbUser?.status === "blocked") return res.status(403).json({ success: false, message: "This account is blocked." });
 
     const token = signToken({ id: user.id, email: user.email, role: (dbUser?.role as any) || "donor", status: dbUser?.status || "active" });
-    res.json({ success: true, token, user: { id: user.id, name: user.name, email: user.email, role: dbUser?.role || "donor" } });
+    res.json({
+      success: true,
+      token,
+      user: {
+        id: user.id, name: dbUser?.name || user.name, email: user.email,
+        role: dbUser?.role || "donor", status: dbUser?.status || "active",
+        bloodGroup: dbUser?.bloodGroup || "O+", district: dbUser?.district || "Dhaka",
+        upazila: dbUser?.upazila || "Dhanmondi", avatar: dbUser?.avatar,
+      },
+    });
   } catch {
     res.status(401).json({ success: false, message: "Invalid email or password." });
   }
 });
 
-authRouter.get("/me", authMiddleware, (req, res) => res.json({ success: true, user: req.user }));
+authRouter.get("/me", authMiddleware, async (req, res) => {
+  const dbUser = await User.findById(req.user!.id);
+  res.json({
+    success: true,
+    user: {
+      id: req.user!.id,
+      email: req.user!.email,
+      name: dbUser?.name || req.user!.email.split("@")[0],
+      role: dbUser?.role || req.user!.role,
+      status: dbUser?.status || req.user!.status,
+      bloodGroup: dbUser?.bloodGroup || "O+",
+      district: dbUser?.district || "Dhaka",
+      upazila: dbUser?.upazila || "Dhanmondi",
+      avatar: dbUser?.avatar,
+    },
+  });
+});
 
 authRouter.get("/config", (_req, res) => res.json({ success: true, betterAuth: "configured" }));
 
