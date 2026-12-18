@@ -4,7 +4,7 @@ export type RequestStatus = "pending" | "inprogress" | "done" | "canceled";
 
 export interface IDonationRequest extends Document {
   _id: Types.ObjectId;
-  requesterId: Types.ObjectId;
+  requesterId: string;
   requesterName: string;
   requesterEmail: string;
   recipientName: string;
@@ -17,14 +17,14 @@ export interface IDonationRequest extends Document {
   donationTime: string;
   requestMessage: string;
   status: RequestStatus;
-  donorId?: Types.ObjectId;
+  donorId?: string;
   donorName?: string;
   donorEmail?: string;
   createdAt: Date;
 }
 
 const donationSchema = new Schema<IDonationRequest>({
-  requesterId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  requesterId: { type: String, ref: "User", required: true },
   requesterName: { type: String, required: true },
   requesterEmail: { type: String, required: true },
   recipientName: { type: String, required: true },
@@ -37,7 +37,7 @@ const donationSchema = new Schema<IDonationRequest>({
   donationTime: { type: String, required: true },
   requestMessage: { type: String, required: true },
   status: { type: String, enum: ["pending", "inprogress", "done", "canceled"], default: "pending" },
-  donorId: { type: Schema.Types.ObjectId, ref: "User" },
+  donorId: { type: String, ref: "User" },
   donorName: { type: String },
   donorEmail: { type: String },
 }, { timestamps: true });

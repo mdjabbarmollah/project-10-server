@@ -2,7 +2,7 @@ import { Document, model, Schema, Types } from "mongoose";
 
 export interface IFunding extends Document {
   _id: Types.ObjectId;
-  userId: Types.ObjectId;
+  userId: string;
   userName: string;
   amount: number;
   method: string;
@@ -11,7 +11,7 @@ export interface IFunding extends Document {
 }
 
 const fundingSchema = new Schema<IFunding>({
-  userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  userId: { type: String, ref: "User", required: true },
   userName: { type: String, required: true },
   amount: { type: Number, required: true, min: 1 },
   method: { type: String, default: "stripe" },
