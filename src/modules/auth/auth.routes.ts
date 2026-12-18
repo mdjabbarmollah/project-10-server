@@ -14,7 +14,7 @@ authRouter.post("/register", async (req, res) => {
       body: { name, email, password, bloodGroup, district, upazila, avatar },
     });
     const user = (result as any).user;
-    const dbUser = await User.findById(user.id);
+    const dbUser = await User.findOne({ email: user.email }).lean();
     const token = signToken({ id: user.id, email: user.email, role: "donor", status: "active" });
     res.status(201).json({
       success: true, token,
@@ -33,7 +33,7 @@ authRouter.post("/login", async (req, res) => {
     const user = (result as any).user;
     if (!user) return res.status(401).json({ success: false, message: "Invalid email or password." });
 
-    const dbUser = await User.findById(user.id);
+    const dbUser = await User.findOne({ email: user.email }).lean();
     if (dbUser?.status === "blocked") return res.status(403).json({ success: false, message: "This account is blocked." });
 
     const token = signToken({ id: user.id, email: user.email, role: (dbUser?.role as any) || "donor", status: dbUser?.status || "active" });

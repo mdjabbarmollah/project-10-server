@@ -104,7 +104,7 @@ donationRouter.patch("/:id/status", authMiddleware, async (req, res) => {
       // A donor responds to a pending request
       if (request.status !== "pending") return res.status(400).json({ success: false, message: "Only pending requests can be accepted." });
       const donor = await User.findById(req.user!.id);
-      request.donorId = donor!._id;
+      request.donorId = String(donor!._id);
       request.donorName = donor!.name;
       request.donorEmail = donor!.email;
     } else {

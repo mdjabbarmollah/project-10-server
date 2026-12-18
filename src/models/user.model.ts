@@ -1,10 +1,10 @@
-import { Document, model, Schema } from "mongoose";
+import { Document, model, Schema, Types } from "mongoose";
 
 export type Role = "donor" | "volunteer" | "admin";
 export type UserStatus = "active" | "blocked";
 
-export interface IUser extends Document<string> {
-  _id: string;
+export interface IUser extends Document {
+  _id: Types.ObjectId;
   name: string;
   email: string;
   password?: string;
@@ -17,9 +17,8 @@ export interface IUser extends Document<string> {
   createdAt: Date;
 }
 
-// BetterAuth writes to the singular `user` collection with string ids.
+// BetterAuth writes to the singular `user` collection and stores ObjectId _ids.
 const userSchema = new Schema<IUser>({
-  _id: { type: String },
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, select: false },
