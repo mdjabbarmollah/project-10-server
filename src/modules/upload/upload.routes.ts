@@ -1,33 +1,25 @@
 import { Router } from "express";
 import { env } from "../../config/env";
-import { authMiddleware } from "../../middleware/auth";
 
 export const uploadRouter = Router();
 
-/** Accepts multipart/form-data with an `avatar` file, forwards it to ImageBB. */
-uploadRouter.post("/avatar", authMiddleware, async (req, res) => {
+/** Public: forwards an `avatar` file to ImageBB. Used by registration and profile. */
+uploadRouter.post("/avatar", async (req, res) => {
   if (!env.imageBbKey) return res.status(503).json({ success: false, message: "ImageBB is not configured." });
 
   try {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    const body = Buffer.concat(chunks);
+    const bytes = Buffer.concat(chunks);
+    if (!bytes.length) return res.status(400).json({ success: false, message: "No image received." });
 
-    const boundary = "----BloodBondhuBoundary";
-    const filename = "avatar.jpg";
-    const head = Buffer.from(
-      `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="${filename}"\r\nContent-Type: image/jpeg\r\n\r\n`
-    );
-    const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
-    const payload = Buffer.concat([head, body, tail]);
+    const form = new FormData();
+    form.append("key", env.imageBbKey);
+    form.append("image", new Blob([bytes], { type: "image/jpeg" }), "avatar.jpg");
 
-    const response = await fetch(`https://api.imgbb.com/1/upload?key=${env.imageBbKey}`, {
-      method: "POST",
-      headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` },
-      body: payload,
-    });
+    const response = await fetch("https://api.imgbb.com/1/upload", { method: "POST", body: form });
     const data: any = await response.json();
-    if (!data?.data?.url) return res.status(502).json({ success: false, message: "Image upload failed." });
+    if (!data?.data?.url) return res.status(502).json({ success: false, message: data?.error?.message || "Image upload failed." });
     res.json({ success: true, url: data.data.url });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
