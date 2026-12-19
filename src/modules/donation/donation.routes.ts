@@ -100,6 +100,17 @@ donationRouter.patch("/:id/status", authMiddleware, async (req, res) => {
     if (!request) return res.status(404).json({ success: false, message: "Request not found." });
     const owner = request.requesterId.toString() === req.user!.id;
 
+    // Enforce the donation workflow: pending -> inprogress/canceled -> done/canceled.
+    const allowed: Record<RequestStatus, RequestStatus[]> = {
+      pending: ["inprogress", "canceled"],
+      inprogress: ["done", "canceled"],
+      done: [],
+      canceled: [],
+    };
+    if (!allowed[request.status].includes(status)) {
+      return res.status(400).json({ success: false, message: `Cannot change status from ${request.status} to ${status}.` });
+    }
+
     if (status === "inprogress") {
       // A donor responds to a pending request
       if (request.status !== "pending") return res.status(400).json({ success: false, message: "Only pending requests can be accepted." });

@@ -29,6 +29,10 @@ npm run build && npm start
 ## Environment variables
 See `.env.example`. All credentials (MongoDB, JWT, BetterAuth, ImageBB, AI, Stripe) are read from environment variables — never hardcoded.
 
+## Status workflow
+
+`pending -> inprogress -> done | canceled`. Invalid transitions (and any change from a final status) are rejected by the API. Admin and Volunteer can move statuses on all requests; Donors can mark their own in-progress requests done or canceled. Delete is destructive and remains restricted to owners and admins.
+
 ## Roles
 - **donor** — register, create/respond to requests, manage own profile and requests
 - **volunteer** — view all requests and update statuses only
