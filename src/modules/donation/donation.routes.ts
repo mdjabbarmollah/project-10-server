@@ -112,9 +112,15 @@ donationRouter.patch("/:id/status", authMiddleware, async (req, res) => {
     }
 
     if (status === "inprogress") {
-      // A donor responds to a pending request
+      // A donor responds to a pending request — never overwrite an existing donor.
       if (request.status !== "pending") return res.status(400).json({ success: false, message: "Only pending requests can be accepted." });
+      if (request.donorId || request.donorEmail) {
+        return res.status(409).json({ success: false, message: "A donor has already responded to this request." });
+      }
       const donor = await User.findById(req.user!.id);
+      if (donor && request.donorEmail && donor.email.toLowerCase() === request.donorEmail.toLowerCase()) {
+        return res.status(409).json({ success: false, message: "You have already responded to this request." });
+      }
       request.donorId = String(donor!._id);
       request.donorName = donor!.name;
       request.donorEmail = donor!.email;
