@@ -28,7 +28,7 @@ app.get("/", (_req, res) => res.json({
   name: "BloodBondhu API",
   message: "This is the API server — there is no web page here. Open http://localhost:3000 for the site.",
   health: "/api/health",
-  endpoints: ["/api/auth", "/api/users", "/api/donations", "/api/fundings", "/api/ai", "/api/analytics", "/api/upload", "/api/payments"],
+  endpoints: ["/api/auth", "/api/users", "/api/donations", "/api/funding", "/api/ai", "/api/analytics", "/api/upload", "/api/payments/webhook"],
 }));
 
 app.get("/api/health", (_req, res) => res.json({ success: true, message: "BloodBondhu API is running.", uptime: process.uptime() }));
@@ -36,6 +36,7 @@ app.get("/api/health", (_req, res) => res.json({ success: true, message: "BloodB
 app.use("/api/auth", authRouter);
 app.use("/api/users", userRouter);
 app.use("/api/donations", donationRouter);
+app.use("/api/funding", fundingRouter);
 app.use("/api/fundings", fundingRouter);
 app.use("/api/ai", aiRouter);
 app.use("/api/analytics", analyticsRouter);
