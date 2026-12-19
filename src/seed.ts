@@ -19,6 +19,7 @@ async function seed() {
     { name: "Sabbir Ahmed", email: "sabbir@example.com", role: "donor", bloodGroup: "O+", district: "Chattogram", upazila: "Panchlaish" },
   ];
 
+  const patientImage = "https://placehold.co/600x340/FBE7E5/C1443E?text=Patient";
   const ids: Record<string, any> = {};
   for (const u of demoUsers) {
     try {
@@ -39,9 +40,9 @@ async function seed() {
   await DonationRequest.deleteMany({});
   await Funding.deleteMany({});
   await DonationRequest.create([
-    { requesterId: ayesha._id, requesterName: ayesha.name, requesterEmail: ayesha.email, recipientName: "Maliha Chowdhury", recipientDistrict: "Dhaka", recipientUpazila: "Uttara", hospitalName: "Kuwait Bangladesh Friendship Hospital", fullAddress: "Sector 6, Uttara, Dhaka", bloodGroup: "A+", donationDate: "2026-12-19", donationTime: "11:00", requestMessage: "A patient in the ICU needs one bag of blood.", status: "inprogress", donorId: arif._id, donorName: arif.name, donorEmail: arif.email },
-    { requesterId: sabbir._id, requesterName: sabbir.name, requesterEmail: sabbir.email, recipientName: "Rafi Ahmed", recipientDistrict: "Dhaka", recipientUpazila: "Dhanmondi", hospitalName: "Dhaka Medical College Hospital", fullAddress: "Zahir Raihan Rd, Dhaka", bloodGroup: "O+", donationDate: "2026-12-18", donationTime: "09:30", requestMessage: "Urgently needed for a scheduled surgery.", status: "pending" },
-    { requesterId: nusrat._id, requesterName: nusrat.name, requesterEmail: nusrat.email, recipientName: "Jannat Ara", recipientDistrict: "Dhaka", recipientUpazila: "Mirpur", hospitalName: "National Heart Foundation Hospital", fullAddress: "Mirpur, Dhaka", bloodGroup: "AB+", donationDate: "2026-12-22", donationTime: "10:30", requestMessage: "Cardiac ward patient needs one unit.", status: "pending" },
+    { requesterId: ayesha._id, requesterName: ayesha.name, requesterEmail: ayesha.email, recipientName: "Maliha Chowdhury", patientImage, recipientDistrict: "Dhaka", recipientUpazila: "Uttara", hospitalName: "Kuwait Bangladesh Friendship Hospital", fullAddress: "Sector 6, Uttara, Dhaka", bloodGroup: "A+", donationDate: "2026-12-19", donationTime: "11:00", requestMessage: "A patient in the ICU needs one bag of blood.", status: "inprogress", donorId: arif._id, donorName: arif.name, donorEmail: arif.email },
+    { requesterId: sabbir._id, requesterName: sabbir.name, requesterEmail: sabbir.email, recipientName: "Rafi Ahmed", patientImage, recipientDistrict: "Dhaka", recipientUpazila: "Dhanmondi", hospitalName: "Dhaka Medical College Hospital", fullAddress: "Zahir Raihan Rd, Dhaka", bloodGroup: "O+", donationDate: "2026-12-18", donationTime: "09:30", requestMessage: "Urgently needed for a scheduled surgery.", status: "pending" },
+    { requesterId: nusrat._id, requesterName: nusrat.name, requesterEmail: nusrat.email, recipientName: "Jannat Ara", patientImage, recipientDistrict: "Dhaka", recipientUpazila: "Mirpur", hospitalName: "National Heart Foundation Hospital", fullAddress: "Mirpur, Dhaka", bloodGroup: "AB+", donationDate: "2026-12-22", donationTime: "10:30", requestMessage: "Cardiac ward patient needs one unit.", status: "pending" },
   ]);
 
   await Funding.create([

@@ -8,6 +8,7 @@ export interface IDonationRequest extends Document {
   requesterName: string;
   requesterEmail: string;
   recipientName: string;
+  patientImage: string;
   recipientDistrict: string;
   recipientUpazila: string;
   hospitalName: string;
@@ -28,6 +29,7 @@ const donationSchema = new Schema<IDonationRequest>({
   requesterName: { type: String, required: true },
   requesterEmail: { type: String, required: true },
   recipientName: { type: String, required: true },
+  patientImage: { type: String, required: true },
   recipientDistrict: { type: String, required: true },
   recipientUpazila: { type: String, required: true },
   hospitalName: { type: String, required: true },
