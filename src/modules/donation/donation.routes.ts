@@ -9,6 +9,9 @@ import { pageMeta, pagination } from "../../utils/pagination";
 
 export const donationRouter = Router();
 
+// In-process lock keyed by user + request payload (10s window).
+const recentSubmits = new Map<string, number>();
+
 // Public: only pending requests
 donationRouter.get("/public", async (_req, res) => {
   if (!env.mongoUri) return res.json({ success: true, requests: [], demo: true });
@@ -52,6 +55,26 @@ donationRouter.post("/", authMiddleware, validateDonation, async (req, res) => {
   try {
     const user = await User.findById(req.user!.id);
     if (!user || user.status === "blocked") return res.status(403).json({ success: false, message: "Blocked users cannot create requests." });
+
+    // Short duplicate-window guard (10s) for identical rapid submits by the same user.
+    const lockKey = [user.id, req.body.recipientName, req.body.bloodGroup, req.body.donationDate, req.body.donationTime, req.body.hospitalName].join("|");
+    const lastSubmit = recentSubmits.get(lockKey);
+    if (lastSubmit && Date.now() - lastSubmit < 10_000) {
+      return res.status(409).json({ success: false, message: "This request was already submitted. Please wait a moment." });
+    }
+    recentSubmits.set(lockKey, Date.now());
+
+    const duplicate = await DonationRequest.findOne({
+      requesterId: user._id,
+      recipientName: req.body.recipientName,
+      bloodGroup: req.body.bloodGroup,
+      donationDate: req.body.donationDate,
+      donationTime: req.body.donationTime,
+      hospitalName: req.body.hospitalName,
+      createdAt: { $gte: new Date(Date.now() - 10_000) },
+    });
+    if (duplicate) return res.status(409).json({ success: false, message: "This request was already submitted. Please wait a moment." });
+
     const request = await DonationRequest.create({
       ...req.body,
       requesterId: user._id,
@@ -61,6 +84,7 @@ donationRouter.post("/", authMiddleware, validateDonation, async (req, res) => {
     });
     res.status(201).json({ success: true, request });
   } catch (error: any) {
+    recentSubmits.delete([req.user!.id, req.body.recipientName, req.body.bloodGroup, req.body.donationDate, req.body.donationTime, req.body.hospitalName].join("|"));
     res.status(500).json({ success: false, message: error.message });
   }
 });
