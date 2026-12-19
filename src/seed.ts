@@ -6,7 +6,7 @@ import { Funding } from "./models/funding.model";
 import { User } from "./models/user.model";
 import { auth, authClient } from "./modules/auth/auth.instance";
 
-/** Seeds demo users through BetterAuth, then sample requests and funding. Run with: npm run seed */
+/** Seeds test users through BetterAuth, then sample requests and funding. Run with: npm run seed */
 async function seed() {
   if (!env.mongoUri) throw new Error("MONGODB_URI is required to seed.");
   await connectDB();
@@ -22,7 +22,7 @@ async function seed() {
   const ids: Record<string, any> = {};
   for (const u of demoUsers) {
     try {
-      const result: any = await auth.api.signUpEmail({ body: { ...u, password: "123456" } });
+      const result: any = await auth.api.signUpEmail({ body: { ...u, password: process.env.SEED_PASSWORD || "123456" } });
       if (result?.user) {
         await User.findByIdAndUpdate(result.user.id, { role: u.role });
         ids[u.email] = result.user.id;
@@ -50,7 +50,7 @@ async function seed() {
     { userId: nusrat._id, userName: nusrat.name, amount: 2500 },
   ]);
 
-  console.log("[seed] Demo data created.");
+  console.log("[seed] Test data created.");
   await mongoose.disconnect();
   await authClient.close();
 }
