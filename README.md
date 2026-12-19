@@ -15,7 +15,7 @@
 | fundings | `/api/fundings` | community contributions |
 | ai | `/api/ai` | AI-powered donation chatbot |
 | upload | `/api/upload` | ImageBB avatar upload |
-| payments | `/api/payments` | Stripe checkout + webhook |
+| payments | `/api/payments` | Stripe Checkout, embedded PaymentIntent, webhook, funding record |
 
 ## Setup
 ```bash
@@ -34,3 +34,12 @@ See `.env.example`. All credentials (MongoDB, JWT, BetterAuth, ImageBB, AI, Stri
 - **admin** — full access including user role/block management and statistics
 
 Demo admin can also be created by editing a user's `role` field directly in MongoDB.
+
+## Payments
+
+- `POST /api/payments/create-checkout` — hosted Stripe Checkout redirect
+- `POST /api/payments/create-payment-intent` — PaymentIntent for the embedded card modal
+- `POST /api/payments/record` — records a contribution immediately after browser confirmation
+- `POST /api/payments/webhook` — idempotent; handles `checkout.session.completed` and `payment_intent.succeeded`
+
+For local webhook testing: `stripe listen --api-key <sk_test> --forward-to localhost:5000/api/payments/webhook --events payment_intent.succeeded --events checkout.session.completed`, then put the printed `whsec_...` into `STRIPE_WEBHOOK_SECRET`. For production, create a webhook endpoint in the Stripe Dashboard pointing at `<backend-url>/api/payments/webhook` and use its signing secret.
