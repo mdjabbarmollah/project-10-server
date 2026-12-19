@@ -22,7 +22,7 @@ async function seed() {
   const ids: Record<string, any> = {};
   for (const u of demoUsers) {
     try {
-      const result: any = await auth.api.signUpEmail({ body: { ...u, password: process.env.SEED_PASSWORD || "123456" } });
+      const result: any = await auth.api.signUpEmail({ body: { ...u, password: process.env.SEED_PASSWORD || "fahad123" } });
       if (result?.user) {
         await User.findByIdAndUpdate(result.user.id, { role: u.role });
         ids[u.email] = result.user.id;

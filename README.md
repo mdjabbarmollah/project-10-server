@@ -35,6 +35,17 @@ See `.env.example`. All credentials (MongoDB, JWT, BetterAuth, ImageBB, AI, Stri
 
 Demo admin can also be created by editing a user's `role` field directly in MongoDB.
 
+## Seeded account credentials
+
+| Role | Email | Password |
+|---|---|---|
+| Donor | donor@bloodbondhu.demo | fahad123 |
+| Volunteer | volunteer@bloodbondhu.demo | fahad123 |
+| Admin | admin@bloodbondhu.demo | fahad123 |
+| Donor | sabbir@example.com | fahad123 |
+
+`npm run seed` uses `SEED_PASSWORD` (default `fahad123`).
+
 ## Payments
 
 - `POST /api/payments/create-checkout` — hosted Stripe Checkout redirect
