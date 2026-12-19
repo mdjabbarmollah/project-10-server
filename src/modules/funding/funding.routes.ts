@@ -19,14 +19,46 @@ fundingRouter.get("/", authMiddleware, async (_req, res) => {
   }
 });
 
-/** Create a Stripe Hosted Checkout session (mode: payment). */
+/** Create a hosted Checkout session (SSLCommerz preferred when configured, otherwise Stripe). */
 fundingRouter.post("/create-checkout-session", authMiddleware, async (req, res) => {
-  if (!env.stripeSecretKey) return res.status(503).json({ success: false, message: "Stripe is not configured." });
   try {
     const amount = Number(req.body.amount);
-    const currency = String(req.body.currency || "bdt").toLowerCase() === "usd" ? "usd" : "bdt";
     if (!amount || amount <= 0) return res.status(400).json({ success: false, message: "Invalid amount." });
+    const currency = "bdt";
 
+    // BDT-native gateway: SSLCommerz.
+    if (env.paymentProvider === "sslcommerz" && env.sslStoreId && env.sslStorePass) {
+      const tranId = `${req.user!.id}_${Date.now()}`;
+      const form = new URLSearchParams({
+        store_id: env.sslStoreId,
+        store_passwd: env.sslStorePass,
+        total_amount: String(amount),
+        currency: "BDT",
+        tran_id: tranId,
+        success_url: `${env.clientUrl}/dashboard/funding?ssl_success=${tranId}`,
+        fail_url: `${env.clientUrl}/dashboard/funding?payment=cancelled`,
+        cancel_url: `${env.clientUrl}/dashboard/funding?payment=cancelled`,
+        ipn_url: `${env.serverUrl}/api/payments/sslcommerz/ipn`,
+        cus_name: req.body.name || req.user!.email,
+        cus_email: req.body.email || req.user!.email,
+        cus_phone: "01700000000",
+        cus_add1: "Dhaka",
+        cus_city: "Dhaka",
+        cus_country: "Bangladesh",
+        shipping_method: "NO",
+        product_name: "Blood Donation Community Fund",
+        product_category: "Donation",
+        product_profile: "general",
+      });
+      const response = await fetch("https://sandbox.sslcommerz.com/gwprocess/v4/api.php", { method: "POST", body: form });
+      const data: any = await response.json();
+      if (data.status !== "SUCCESS" || !data.GatewayPageURL) {
+        return res.status(502).json({ success: false, message: data.failedreason || "SSLCommerz session failed." });
+      }
+      return res.json({ success: true, url: data.GatewayPageURL, sessionId: tranId, provider: "sslcommerz" });
+    }
+
+    if (!env.stripeSecretKey) return res.status(503).json({ success: false, message: "No payment provider is configured." });
     const stripe = new Stripe(env.stripeSecretKey);
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
