@@ -5,13 +5,14 @@ import { localAnswer, SYSTEM_PROMPT } from "./knowledge.js";
 export const aiRouter = Router();
 
 async function askGemini(message: string) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${env.aiModel}:generateContent?key=${env.aiApiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${env.aiModel}:generateContent`;
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(3500),
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.aiApiKey },
+    signal: AbortSignal.timeout(5500),
     body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents: [{ role: "user", parts: [{ text: message }] }] }),
   });
+  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
   const data: any = await res.json();
   return data?.candidates?.[0]?.content?.parts?.[0]?.text;
 }
@@ -20,9 +21,10 @@ async function askOpenAI(message: string, base: string) {
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.aiApiKey}` },
-    signal: AbortSignal.timeout(3500),
+    signal: AbortSignal.timeout(5500),
     body: JSON.stringify({ model: env.aiModel, messages: [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: message }] }),
   });
+  if (!res.ok) throw new Error(`AI provider HTTP ${res.status}`);
   const data: any = await res.json();
   return data?.choices?.[0]?.message?.content;
 }
@@ -42,7 +44,8 @@ aiRouter.post("/chat", async (req, res) => {
     // built-in knowledge base so the assistant never shows an error to users.
     if (!answer) return res.json({ success: true, answer: localAnswer(message), local: true });
     res.json({ success: true, answer });
-  } catch {
+  } catch (error: any) {
+    console.warn("[ai] provider unavailable, using local knowledge:", error?.message || "unknown error");
     res.json({ success: true, answer: localAnswer(message), local: true });
   }
 });
