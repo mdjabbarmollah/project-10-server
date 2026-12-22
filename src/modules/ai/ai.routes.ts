@@ -9,6 +9,7 @@ async function askGemini(message: string) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(3500),
     body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents: [{ role: "user", parts: [{ text: message }] }] }),
   });
   const data: any = await res.json();
@@ -19,6 +20,7 @@ async function askOpenAI(message: string, base: string) {
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.aiApiKey}` },
+    signal: AbortSignal.timeout(3500),
     body: JSON.stringify({ model: env.aiModel, messages: [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: message }] }),
   });
   const data: any = await res.json();

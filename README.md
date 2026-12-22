@@ -2,7 +2,7 @@
 
 **Purpose:** REST API for the BloodBondhu blood donation platform. Handles users, donation requests, funding, AI chatbot, ImageBB avatar uploads and Stripe payments.
 
-**Live URL:** _to be added after deployment_
+**Live URL:** https://project-10-client.vercel.app (API: https://project-10-server-nu.vercel.app)
 
 **Tech stack:** Express.js, TypeScript, MongoDB (Mongoose), BetterAuth + MongoDB adapter, JWT with role-based access control, Stripe, modular folder pattern.
 
