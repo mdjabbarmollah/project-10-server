@@ -5,38 +5,61 @@ import { localAnswer, SYSTEM_PROMPT } from "./knowledge.js";
 export const aiRouter = Router();
 
 const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_TIMEOUT_MS = 9000;
 
 async function geminiGenerate(model: string, message: string) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const body: Record<string, unknown> = {
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{ role: "user", parts: [{ text: message }] }],
+  };
+  // Flash-Lite models answer much faster with low thinking, which keeps the
+  // total response time well under the client and Vercel function limits.
+  if (model.includes("flash-lite")) {
+    body.generationConfig = { thinkingConfig: { thinkingLevel: "low" } };
+  }
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.aiApiKey },
-    signal: AbortSignal.timeout(5500),
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] }, contents: [{ role: "user", parts: [{ text: message }] }] }),
+    signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+    body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`Gemini ${model} HTTP ${res.status}`);
   const data: any = await res.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text as string | undefined;
 }
 
 async function askGemini(message: string) {
+  // Try the configured model and the lighter fallback model in parallel and
+  // use the first valid answer. A busy primary model (HTTP 503) can no longer
+  // delay or block a real AI reply.
+  const models = Array.from(new Set([env.aiModel, GEMINI_FALLBACK_MODEL].filter(Boolean)));
   try {
-    const answer = await geminiGenerate(env.aiModel, message);
-    if (answer) return answer;
+    return await new Promise<string>((resolve, reject) => {
+      let pending = models.length;
+      for (const model of models) {
+        geminiGenerate(model, message)
+          .then((answer) => {
+            if (answer) resolve(answer);
+            else throw new Error(`Gemini ${model} returned an empty answer`);
+          })
+          .catch((error: any) => {
+            pending -= 1;
+            if (pending === 0) reject(error);
+          });
+      }
+    });
   } catch (error: any) {
-    // Primary model quota can be exhausted on free-tier keys; retry with the
-    // lighter Flash-Lite model before falling back to the local knowledge base.
-    if (env.aiModel === GEMINI_FALLBACK_MODEL) throw error;
-    console.warn("[ai] primary model unavailable, trying fallback:", error?.message || "unknown error");
+    console.warn("[ai] all Gemini models unavailable:", error?.message || "unknown error");
+    throw new Error("All Gemini models failed");
   }
-  return geminiGenerate(GEMINI_FALLBACK_MODEL, message);
 }
 
 async function askOpenAI(message: string, base: string) {
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.aiApiKey}` },
-    signal: AbortSignal.timeout(5500),
+    signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
     body: JSON.stringify({ model: env.aiModel, messages: [{ role: "system", content: SYSTEM_PROMPT }, { role: "user", content: message }] }),
   });
   if (!res.ok) throw new Error(`AI provider HTTP ${res.status}`);

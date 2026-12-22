@@ -23,12 +23,16 @@ async function seed() {
   const ids: Record<string, any> = {};
   for (const u of demoUsers) {
     try {
-      const result: any = await auth.api.signUpEmail({ body: { ...u, password: process.env.SEED_PASSWORD || "fahad123" } });
-      if (result?.user) {
-        await User.findByIdAndUpdate(result.user.id, { role: u.role });
-        ids[u.email] = result.user.id;
-      }
-    } catch { /* already exists */ }
+      await auth.api.signUpEmail({ body: { ...u, password: process.env.SEED_PASSWORD || "fahad123" } });
+    } catch { /* already exists — sync the fields below */ }
+    // Always sync role and profile, also for accounts that already existed.
+    const existing = await User.findOne({ email: u.email });
+    if (existing) {
+      await User.findByIdAndUpdate(existing._id, {
+        role: u.role, name: u.name, bloodGroup: u.bloodGroup, district: u.district, upazila: u.upazila, status: "active",
+      });
+      ids[u.email] = String(existing._id);
+    }
   }
 
   const ayesha = await User.findOne({ email: "donor@bloodbondhu.demo" });
