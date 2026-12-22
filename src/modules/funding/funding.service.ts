@@ -1,7 +1,7 @@
 import Stripe from "stripe";
-import { env } from "../../config/env";
-import { Funding } from "../../models/funding.model";
-import { User } from "../../models/user.model";
+import { env } from "../../config/env.js";
+import { Funding } from "../../models/funding.model.js";
+import { User } from "../../models/user.model.js";
 
 export const USD_TO_BDT = 129.428;
 

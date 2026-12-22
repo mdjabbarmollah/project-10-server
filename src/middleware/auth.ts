@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { env } from "../config/env";
-import type { Role } from "../models/user.model";
+import { env } from "../config/env.js";
+import type { Role } from "../models/user.model.js";
 
 export interface AuthPayload {
   id: string;

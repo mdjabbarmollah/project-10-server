@@ -1,7 +1,7 @@
-import { app } from "./app";
-import { connectDB } from "./config/db";
-import { env } from "./config/env";
-import { authClient } from "./modules/auth/auth.instance";
+import { app } from "./app.js";
+import { connectDB } from "./config/db.js";
+import { env } from "./config/env.js";
+import { authClient } from "./modules/auth/auth.instance.js";
 
 async function main() {
   await connectDB();

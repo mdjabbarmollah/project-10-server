@@ -1,9 +1,9 @@
 import { Router } from "express";
 import Stripe from "stripe";
-import { env } from "../../config/env";
-import { authMiddleware } from "../../middleware/auth";
-import { Funding } from "../../models/funding.model";
-import { publicFunding, retrieveVerifiedSession } from "./funding.service";
+import { env } from "../../config/env.js";
+import { authMiddleware } from "../../middleware/auth.js";
+import { Funding } from "../../models/funding.model.js";
+import { publicFunding, retrieveVerifiedSession } from "./funding.service.js";
 
 export const fundingRouter = Router();
 

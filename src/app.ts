@@ -1,16 +1,16 @@
 import cors from "cors";
 import express from "express";
-import { env } from "./config/env";
-import { errorHandler, notFound } from "./middleware/error";
-import { rateLimit, securityHeaders } from "./middleware/security";
-import { aiRouter } from "./modules/ai/ai.routes";
-import { analyticsRouter } from "./modules/analytics/analytics.routes";
-import { authRouter } from "./modules/auth/auth.routes";
-import { donationRouter } from "./modules/donation/donation.routes";
-import { fundingRouter } from "./modules/funding/funding.routes";
-import { paymentRouter } from "./modules/payment/payment.routes";
-import { uploadRouter } from "./modules/upload/upload.routes";
-import { userRouter } from "./modules/user/user.routes";
+import { env } from "./config/env.js";
+import { errorHandler, notFound } from "./middleware/error.js";
+import { rateLimit, securityHeaders } from "./middleware/security.js";
+import { aiRouter } from "./modules/ai/ai.routes.js";
+import { analyticsRouter } from "./modules/analytics/analytics.routes.js";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { donationRouter } from "./modules/donation/donation.routes.js";
+import { fundingRouter } from "./modules/funding/funding.routes.js";
+import { paymentRouter } from "./modules/payment/payment.routes.js";
+import { uploadRouter } from "./modules/upload/upload.routes.js";
+import { userRouter } from "./modules/user/user.routes.js";
 
 export const app = express();
 

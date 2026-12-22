@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
-import { connectDB } from "./config/db";
-import { env } from "./config/env";
-import { DonationRequest } from "./models/donation.model";
-import { Funding } from "./models/funding.model";
-import { User } from "./models/user.model";
-import { auth, authClient } from "./modules/auth/auth.instance";
+import { connectDB } from "./config/db.js";
+import { env } from "./config/env.js";
+import { DonationRequest } from "./models/donation.model.js";
+import { Funding } from "./models/funding.model.js";
+import { User } from "./models/user.model.js";
+import { auth, authClient } from "./modules/auth/auth.instance.js";
 
 /** Seeds test users through BetterAuth, then sample requests and funding. Run with: npm run seed */
 async function seed() {

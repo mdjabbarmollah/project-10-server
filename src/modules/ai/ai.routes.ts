@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { env } from "../../config/env";
-import { localAnswer, SYSTEM_PROMPT } from "./knowledge";
+import { env } from "../../config/env.js";
+import { localAnswer, SYSTEM_PROMPT } from "./knowledge.js";
 
 export const aiRouter = Router();
 

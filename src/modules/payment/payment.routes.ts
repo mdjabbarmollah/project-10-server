@@ -1,9 +1,9 @@
 import { Router } from "express";
 import Stripe from "stripe";
-import { env } from "../../config/env";
-import { Funding } from "../../models/funding.model";
-import { User } from "../../models/user.model";
-import { recordFundingFromSession } from "../funding/funding.service";
+import { env } from "../../config/env.js";
+import { Funding } from "../../models/funding.model.js";
+import { User } from "../../models/user.model.js";
+import { recordFundingFromSession } from "../funding/funding.service.js";
 
 export const paymentRouter = Router();
 

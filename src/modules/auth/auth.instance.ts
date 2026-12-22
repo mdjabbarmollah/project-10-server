@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { MongoClient } from "mongodb";
-import { env } from "../../config/env";
+import { env } from "../../config/env.js";
 
 // BetterAuth uses its own MongoDB client (separate from Mongoose). When no
 // MONGODB_URI is configured we use its in-memory adapter so the API can run

@@ -1,12 +1,12 @@
 import { Router } from "express";
 import mongoose from "mongoose";
-import { env } from "../../config/env";
-import { authMiddleware, roleMiddleware } from "../../middleware/auth";
-import { BLOOD_GROUPS, validateDonation } from "../../middleware/validate";
-import { DonationRequest } from "../../models/donation.model";
-import type { RequestStatus } from "../../models/donation.model";
-import { User } from "../../models/user.model";
-import { pageMeta, pagination } from "../../utils/pagination";
+import { env } from "../../config/env.js";
+import { authMiddleware, roleMiddleware } from "../../middleware/auth.js";
+import { BLOOD_GROUPS, validateDonation } from "../../middleware/validate.js";
+import { DonationRequest } from "../../models/donation.model.js";
+import type { RequestStatus } from "../../models/donation.model.js";
+import { User } from "../../models/user.model.js";
+import { pageMeta, pagination } from "../../utils/pagination.js";
 
 export const donationRouter = Router();
 

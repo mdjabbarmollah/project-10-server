@@ -2,6 +2,7 @@
   "name": "bloodbondhu-server",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "BloodBondhu REST API - Express + MongoDB (modular pattern)",
   "main": "dist/index.js",
   "scripts": {

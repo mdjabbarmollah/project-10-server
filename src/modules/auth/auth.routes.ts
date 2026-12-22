@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { authMiddleware, signToken } from "../../middleware/auth";
-import { User } from "../../models/user.model";
-import { auth } from "./auth.instance";
+import { authMiddleware, signToken } from "../../middleware/auth.js";
+import { User } from "../../models/user.model.js";
+import { auth } from "./auth.instance.js";
 
 export const authRouter = Router();
 

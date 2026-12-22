@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { authMiddleware, roleMiddleware } from "../../middleware/auth";
-import { DonationRequest } from "../../models/donation.model";
-import { Funding } from "../../models/funding.model";
-import { User } from "../../models/user.model";
+import { authMiddleware, roleMiddleware } from "../../middleware/auth.js";
+import { DonationRequest } from "../../models/donation.model.js";
+import { Funding } from "../../models/funding.model.js";
+import { User } from "../../models/user.model.js";
 
 export const analyticsRouter = Router();
 
