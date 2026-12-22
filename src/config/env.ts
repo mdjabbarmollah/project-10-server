@@ -13,7 +13,7 @@ export const env = {
   imageBbKey: process.env.IMAGEBB_API_KEY || "",
   aiProvider: (process.env.AI_PROVIDER || "gemini").toLowerCase(),
   aiApiKey: process.env.AI_API_KEY || "",
-  aiModel: process.env.AI_MODEL || "gemini-3.8-flash",
+  aiModel: process.env.AI_MODEL || "gemini-3.5-flash-lite",
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
   // Prefer SSLCommerz (BDT-native) whenever its credentials are available.
   paymentProvider: (process.env.PAYMENT_PROVIDER || (process.env.SSLCOMMERZ_STORE_ID ? "sslcommerz" : "stripe")).toLowerCase(),

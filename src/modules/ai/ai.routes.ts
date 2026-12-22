@@ -4,8 +4,10 @@ import { localAnswer, SYSTEM_PROMPT } from "./knowledge.js";
 
 export const aiRouter = Router();
 
-async function askGemini(message: string) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${env.aiModel}:generateContent`;
+const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+
+async function geminiGenerate(model: string, message: string) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.aiApiKey },
@@ -15,6 +17,19 @@ async function askGemini(message: string) {
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
   const data: any = await res.json();
   return data?.candidates?.[0]?.content?.parts?.[0]?.text;
+}
+
+async function askGemini(message: string) {
+  try {
+    const answer = await geminiGenerate(env.aiModel, message);
+    if (answer) return answer;
+  } catch (error: any) {
+    // Primary model quota can be exhausted on free-tier keys; retry with the
+    // lighter Flash-Lite model before falling back to the local knowledge base.
+    if (env.aiModel === GEMINI_FALLBACK_MODEL) throw error;
+    console.warn("[ai] primary model unavailable, trying fallback:", error?.message || "unknown error");
+  }
+  return geminiGenerate(GEMINI_FALLBACK_MODEL, message);
 }
 
 async function askOpenAI(message: string, base: string) {
