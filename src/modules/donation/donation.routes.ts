@@ -1,7 +1,8 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import { env } from "../../config/env";
 import { authMiddleware, roleMiddleware } from "../../middleware/auth";
-import { validateDonation } from "../../middleware/validate";
+import { BLOOD_GROUPS, validateDonation } from "../../middleware/validate";
 import { DonationRequest } from "../../models/donation.model";
 import type { RequestStatus } from "../../models/donation.model";
 import { User } from "../../models/user.model";
@@ -16,7 +17,11 @@ const recentSubmits = new Map<string, number>();
 donationRouter.get("/public", async (_req, res) => {
   if (!env.mongoUri) return res.json({ success: true, requests: [], demo: true });
   try {
-    const requests = await DonationRequest.find({ status: "pending" }).sort({ createdAt: -1 }).lean();
+    // Public list exposes only the fields shown on the public cards.
+    const requests = await DonationRequest.find({ status: "pending" })
+      .select("recipientName recipientDistrict recipientUpazila bloodGroup donationDate donationTime status createdAt")
+      .sort({ createdAt: -1 })
+      .lean();
     res.json({ success: true, requests });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
@@ -25,6 +30,9 @@ donationRouter.get("/public", async (_req, res) => {
 
 donationRouter.get("/:id", authMiddleware, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Request not found." });
+    }
     const request = await DonationRequest.findById(req.params.id).lean();
     if (!request) return res.status(404).json({ success: false, message: "Request not found." });
     res.json({ success: true, request });
@@ -91,11 +99,24 @@ donationRouter.post("/", authMiddleware, validateDonation, async (req, res) => {
 
 donationRouter.patch("/:id", authMiddleware, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Request not found." });
+    }
     const request = await DonationRequest.findById(req.params.id);
     if (!request) return res.status(404).json({ success: false, message: "Request not found." });
     const owner = request.requesterId.toString() === req.user!.id;
     if (!owner && req.user!.role !== "admin") return res.status(403).json({ success: false, message: "Not allowed." });
-    Object.assign(request, req.body);
+    const actor = (mongoose.isValidObjectId(req.user!.id) ? await User.findById(req.user!.id) : null) ??
+      (await User.findOne({ email: req.user!.email.toLowerCase() }));
+    if (actor?.status === "blocked") return res.status(403).json({ success: false, message: "Your account is blocked." });
+    if (req.body.bloodGroup !== undefined && !BLOOD_GROUPS.includes(req.body.bloodGroup)) {
+      return res.status(400).json({ success: false, message: "Invalid blood group." });
+    }
+    // Only request content can be edited here. Status, requester and donor fields are server-managed.
+    const editable = ["recipientName", "patientImage", "recipientDistrict", "recipientUpazila", "hospitalName", "fullAddress", "bloodGroup", "donationDate", "donationTime", "requestMessage"];
+    for (const key of editable) {
+      if (req.body[key] !== undefined) (request as any)[key] = req.body[key];
+    }
     await request.save();
     res.json({ success: true, request });
   } catch (error: any) {
@@ -105,10 +126,16 @@ donationRouter.patch("/:id", authMiddleware, async (req, res) => {
 
 donationRouter.delete("/:id", authMiddleware, async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Request not found." });
+    }
     const request = await DonationRequest.findById(req.params.id);
     if (!request) return res.status(404).json({ success: false, message: "Request not found." });
     const owner = request.requesterId.toString() === req.user!.id;
     if (!owner && req.user!.role !== "admin") return res.status(403).json({ success: false, message: "Not allowed." });
+    const actor = (mongoose.isValidObjectId(req.user!.id) ? await User.findById(req.user!.id) : null) ??
+      (await User.findOne({ email: req.user!.email.toLowerCase() }));
+    if (actor?.status === "blocked") return res.status(403).json({ success: false, message: "Your account is blocked." });
     await request.deleteOne();
     res.json({ success: true, message: "Request deleted." });
   } catch (error: any) {
@@ -119,10 +146,23 @@ donationRouter.delete("/:id", authMiddleware, async (req, res) => {
 donationRouter.patch("/:id/status", authMiddleware, async (req, res) => {
   try {
     const status = req.body.status as RequestStatus;
-    if (!["pending", "inprogress", "done", "canceled"].includes(status)) return res.status(400).json({ success: false, message: "Invalid status." });
+    if (!["pending", "inprogress", "done", "canceled"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid status." });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Request not found." });
+    }
     const request = await DonationRequest.findById(req.params.id);
     if (!request) return res.status(404).json({ success: false, message: "Request not found." });
-    const owner = request.requesterId.toString() === req.user!.id;
+    const actor = (mongoose.isValidObjectId(req.user!.id) ? await User.findById(req.user!.id) : null) ??
+      (await User.findOne({ email: req.user!.email.toLowerCase() }));
+    if (actor?.status === "blocked") return res.status(403).json({ success: false, message: "Your account is blocked." });
+    const owner =
+      request.requesterId.toString() === req.user!.id ||
+      request.requesterEmail.toLowerCase() === req.user!.email.toLowerCase();
+    // Admins and volunteers may update the status of any request.
+    // Volunteers can update the status only — they never become the assigned donor.
+    const isManager = req.user!.role === "admin" || req.user!.role === "volunteer";
 
     // Enforce the donation workflow: pending -> inprogress/canceled -> done/canceled.
     const allowed: Record<RequestStatus, RequestStatus[]> = {
@@ -136,23 +176,65 @@ donationRouter.patch("/:id/status", authMiddleware, async (req, res) => {
     }
 
     if (status === "inprogress") {
-      // A donor responds to a pending request — never overwrite an existing donor.
-      if (request.status !== "pending") return res.status(400).json({ success: false, message: "Only pending requests can be accepted." });
+      // Manager status update: change the status only, do not assign a donor.
+      if (isManager) {
+        request.status = status;
+        await request.save();
+        return res.json({ success: true, request });
+      }
+      if (owner) {
+        return res.status(400).json({ success: false, message: "You cannot donate to your own request." });
+      }
+      if (request.status !== "pending") {
+        return res.status(400).json({ success: false, message: "Only pending requests can be accepted." });
+      }
       if (request.donorId || request.donorEmail) {
         return res.status(409).json({ success: false, message: "A donor has already responded to this request." });
       }
-      const donor = await User.findById(req.user!.id);
-      if (donor && request.donorEmail && donor.email.toLowerCase() === request.donorEmail.toLowerCase()) {
-        return res.status(409).json({ success: false, message: "You have already responded to this request." });
+
+      const donor =
+        (mongoose.isValidObjectId(req.user!.id) ? await User.findById(req.user!.id) : null) ??
+        (await User.findOne({ email: req.user!.email.toLowerCase() }));
+
+      if (!donor) {
+        return res.status(404).json({ success: false, message: "Donor account not found." });
       }
-      request.donorId = String(donor!._id);
-      request.donorName = donor!.name;
-      request.donorEmail = donor!.email;
-    } else {
-      // Done / canceled — owner, admin or volunteer may update
-      const volunteer = req.user!.role === "volunteer";
-      const admin = req.user!.role === "admin";
-      if (!owner && !admin && !volunteer) return res.status(403).json({ success: false, message: "Not allowed." });
+      if (donor.status === "blocked") {
+        return res.status(403).json({ success: false, message: "Your account is blocked." });
+      }
+
+      // Atomic transition prevents two donors from claiming the same request.
+      const updated = await DonationRequest.findOneAndUpdate(
+        {
+          _id: req.params.id,
+          status: "pending",
+          $or: [{ donorEmail: { $exists: false } }, { donorEmail: "" }, { donorEmail: null }],
+        },
+        {
+          $set: {
+            status: "inprogress",
+            donorId: String(donor._id),
+            donorName: donor.name,
+            donorEmail: donor.email,
+          },
+        },
+        { new: true }
+      );
+      if (!updated) {
+        return res.status(409).json({ success: false, message: "A donor has already responded to this request." });
+      }
+      return res.json({ success: true, request: updated });
+    }
+
+    // Done / canceled — admin or volunteer may update any request.
+    // A donor can update only his own request, and only while it is in progress.
+    if (!isManager) {
+      if (!owner) {
+        return res.status(403).json({ success: false, message: "Not allowed." });
+      }
+      if (request.status !== "inprogress") {
+        return res.status(403).json({ success: false, message: "You can only update a request while it is in progress." });
+      }
     }
     request.status = status;
     await request.save();

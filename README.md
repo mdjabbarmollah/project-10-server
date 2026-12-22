@@ -31,7 +31,7 @@ See `.env.example`. All credentials (MongoDB, JWT, BetterAuth, ImageBB, AI, Stri
 
 ## Status workflow
 
-`pending -> inprogress -> done | canceled`. Invalid transitions (and any change from a final status) are rejected by the API. Admin and Volunteer can move statuses on all requests; Donors can mark their own in-progress requests done or canceled. Delete is destructive and remains restricted to owners and admins.
+`pending -> inprogress -> done | canceled`. Invalid transitions (and any change from a final status) are rejected by the API. Admin and Volunteer can move statuses on all requests: they can set `pending -> inprogress`, `pending -> canceled`, `inprogress -> done` and `inprogress -> canceled`. A manager status update changes the status only and does not assign a donor. Donors can mark their own in-progress requests done or canceled, and a donor confirms a pending request through the Donate action on the request details page (adds donor name and email and moves `pending -> inprogress`). Delete is destructive and remains restricted to owners and admins.
 
 ## Roles
 - **donor** — register, create/respond to requests, manage own profile and requests
