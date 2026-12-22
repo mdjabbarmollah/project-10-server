@@ -16,7 +16,19 @@ export const app = express();
 
 app.use(securityHeaders);
 app.use(rateLimit(120, 60_000));
-app.use(cors({ origin: [env.clientUrl, "http://localhost:3000"], credentials: true }));
+const allowedOrigins = Array.from(
+  new Set(
+    [
+      env.clientUrl,
+      "https://project-10-client.vercel.app",
+      "https://project-10-client-bfafohadmolla-88-7946.vercel.app",
+      "http://localhost:3000",
+    ]
+      .filter(Boolean)
+      .map((origin) => origin.replace(/\/+$/, "")),
+  ),
+);
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 
 // Stripe webhook needs the raw body for signature verification
 app.use("/api/payments/webhook", express.raw({ type: "application/json" }));
