@@ -9,17 +9,16 @@ const GEMINI_TIMEOUT_MS = 9000;
 
 async function geminiGenerate(model: string, message: string) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-  const body: Record<string, unknown> = {
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-    contents: [{ role: "user", parts: [{ text: message }] }],
-  };
   // Flash-Lite models answer much faster with low thinking, which keeps the
   // total response time well under the client and Vercel function limits.
-  // An explicit output limit stops answers that end mid-sentence.
-  body.generationConfig = { maxOutputTokens: 1024 };
-  if (model.includes("flash-lite")) {
-    body.generationConfig = { maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: "low" } };
-  }
+  // Thinking tokens count toward the output limit, so keep it generous.
+  const generationConfig: Record<string, unknown> = { maxOutputTokens: 2048 };
+  if (model.includes("flash-lite")) generationConfig.thinkingConfig = { thinkingLevel: "low" };
+  const body = {
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{ role: "user", parts: [{ text: message }] }],
+    generationConfig,
+  };
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.aiApiKey },
@@ -28,7 +27,21 @@ async function geminiGenerate(model: string, message: string) {
   });
   if (!res.ok) throw new Error(`Gemini ${model} HTTP ${res.status}`);
   const data: any = await res.json();
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text as string | undefined;
+  const candidate = data?.candidates?.[0];
+  const text = (candidate?.content?.parts || [])
+    .map((part: any) => part?.text || "")
+    .join("")
+    .trim();
+  return { text, finishReason: candidate?.finishReason as string | undefined };
+}
+
+async function geminiAnswer(model: string, message: string) {
+  // A cut-off answer (MAX_TOKENS) is retried once before giving up.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { text, finishReason } = await geminiGenerate(model, message);
+    if (text && finishReason !== "MAX_TOKENS") return text;
+  }
+  throw new Error(`Gemini ${model} returned no complete answer`);
 }
 
 async function askGemini(message: string) {
@@ -40,7 +53,7 @@ async function askGemini(message: string) {
     return await new Promise<string>((resolve, reject) => {
       let pending = models.length;
       for (const model of models) {
-        geminiGenerate(model, message)
+        geminiAnswer(model, message)
           .then((answer) => {
             if (answer) resolve(answer);
             else throw new Error(`Gemini ${model} returned an empty answer`);
