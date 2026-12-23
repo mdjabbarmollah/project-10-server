@@ -8,6 +8,15 @@
 
 **npm packages:** `express`, `mongoose`, `better-auth`, `mongodb`, `jsonwebtoken`, `cors`, `dotenv`, `stripe`; dev tools: `typescript`, `tsx`, `@types/*`.
 
+## Key features
+- BetterAuth email/password registration and login, JWT-secured private APIs with role-based access control.
+- Donation request CRUD, public pending list, status workflow and donor assignment.
+- Donor search by blood group, district and upazila.
+- Admin user management (block/unblock, make volunteer/admin) and dashboard statistics.
+- Community funding with Stripe Checkout, webhook and funding records.
+- AI-powered blood donation chatbot with Gemini and a built-in knowledge fallback.
+- ImageBB avatar upload.
+
 ## Modules
 | Module | Base path | Description |
 |---|---|---|
