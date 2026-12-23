@@ -15,8 +15,10 @@ async function geminiGenerate(model: string, message: string) {
   };
   // Flash-Lite models answer much faster with low thinking, which keeps the
   // total response time well under the client and Vercel function limits.
+  // An explicit output limit stops answers that end mid-sentence.
+  body.generationConfig = { maxOutputTokens: 1024 };
   if (model.includes("flash-lite")) {
-    body.generationConfig = { thinkingConfig: { thinkingLevel: "low" } };
+    body.generationConfig = { maxOutputTokens: 1024, thinkingConfig: { thinkingLevel: "low" } };
   }
   const res = await fetch(url, {
     method: "POST",
