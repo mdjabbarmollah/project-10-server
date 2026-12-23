@@ -6,6 +6,8 @@
 
 **Tech stack:** Express.js, TypeScript, MongoDB (Mongoose), BetterAuth + MongoDB adapter, JWT with role-based access control, Stripe, modular folder pattern.
 
+**npm packages:** `express`, `mongoose`, `better-auth`, `mongodb`, `jsonwebtoken`, `cors`, `dotenv`, `stripe`; dev tools: `typescript`, `tsx`, `@types/*`.
+
 ## Modules
 | Module | Base path | Description |
 |---|---|---|
